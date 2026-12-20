@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Arc Le-Sy — Gia Sư AI Giao Tiếp Phổ Thông (Mobile-First)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Font Arial xuyên suốt ứng dụng */
+    html, body, button, input, select, textarea {
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    /* Khóa chiều cao 100dvh tối ưu di động & Google Sites iframe */
+    html, body {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background-color: #f4f7fb;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hỗ trợ safe-area-inset-bottom cho iPhone */
+    .safe-bottom {
+      padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+    }
+    .safe-top {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+    }
+
+    /* Thanh cuộn mỏng, gọn gàng */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    /* Ẩn thanh cuộn ngang cho hàng chip gợi ý trên di động */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Hiệu ứng nhấp nháy Micro khi đang lắng nghe */
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    .mic-listening {
+      animation: micPulse 1.4s infinite;
+      background-color: #e11d48 !important;
+      border-color: #be123c !important;
+      color: #ffffff !important;
+    }
+
+    /* Định dạng in phiếu ôn tập chuẩn A4 */
+    @page {
+      size: A4 portrait;
+      margin: 14mm;
+    }
+    @media print {
+      html, body {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- HEADER GỌN NHẸ TRÊN CÙNG (Cố định)                                    -->
+  <!-- ===================================================================== -->
+  <header class="no-print safe-top shrink-0 bg-white border-b border-slate-200 px-3 pb-2 shadow-sm z-20">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <!-- Thương hiệu -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-[#1e40af] text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
+          CV
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold text-[#1e40af] truncate leading-tight">
+            Arc Le-Sy · Cô Vy
+          </h1>
+          <div class="flex items-center gap-1.5">
+            <span id="mode-indicator" class="text-[10px] font-bold text-[#0f766e]">Offline AI</span>
+            <span class="text-slate-300 text-[10px]">•</span>
+            <select id="level-select" class="text-[11px] font-bold text-slate-700 bg-transparent focus:outline-none cursor-pointer" title="Chọn lớp học">
+              <option value="6">Lớp 6</option>
+              <option value="7">Lớp 7</option>
+              <option value="8" selected>Lớp 8</option>
+              <option value="9">Lớp 9</option>
+              <option value="10">Lớp 10</option>
+              <option value="11">Lớp 11</option>
+              <option value="12">Lớp 12</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cụm nút mở Modal / Drawer -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-stop-tts" type="button" class="hidden items-center justify-center h-9 px-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold" title="Dừng đọc">
+          ⏹
+        </button>
+        <button id="btn-open-voice" type="button" class="h-9 px-2.5 rounded-xl bg-[#1e40af] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition" title="Giọng đọc">
+          <span>🎙️</span><span class="hidden sm:inline">Giọng đọc</span>
+        </button>
+        <button id="btn-open-notebook" type="button" class="h-9 px-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-[#0f766e]/30 text-[#0f766e] text-xs font-bold flex items-center gap-1 active:scale-95 transition" title="Sổ tay">
+          <span>📓</span>
+          <span id="notebook-badge" class="px-1.5 py-0.5 rounded-full bg-[#0f766e] text-white text-[10px] leading-none font-bold">0</span>
+        </button>
+        <button id="btn-open-ai" type="button" class="h-9 w-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold flex items-center justify-center active:scale-95 transition" title="Cài đặt AI">
+          ⚙️
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh chọn chủ đề cuộn ngang gọn nhẹ -->
+    <div class="max-w-2xl mx-auto mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div id="topic-chips" class="flex items-center gap-1.5"></div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VÙNG CHAT CUỘN ĐỘC LẬP (flex-1 overflow-y-auto)                       -->
+  <!-- ===================================================================== -->
+  <main id="chat-scroll-area" class="no-print flex-1 overflow-y-auto custom-scroll px-3 py-3">
+    <div id="chat-messages" class="max-w-2xl mx-auto space-y-3.5 pb-2"></div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- THANH ĐIỀU KHIỂN ĐÁY — THUMB ZONE                                     -->
+  <!-- ===================================================================== -->
+  <footer class="no-print safe-bottom shrink-0 bg-white border-t border-slate-200 px-3 pt-2 shadow-[0_-2px_10px_rgba(15,23,42,0.04)]">
+    <div class="max-w-2xl mx-auto space-y-2">
+      <!-- Trạng thái Micro -->
+      <div id="mic-status" class="hidden text-[11px] font-bold text-rose-600 text-center bg-rose-50 py-1 px-2 rounded-lg border border-rose-200">
+        🎙️ Đang lắng nghe... Em nói rõ câu tiếng Anh hoặc câu hỏi tiếng Việt nhé!
+      </div>
+
+      <!-- Hàng chip gợi ý trả lời nhanh cuộn ngang -->
+      <div id="suggestion-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5"></div>
+
+      <!-- Ô nhập liệu + nút chuyển EN/VI + Micro 48x48 + Gửi 48x48 -->
+      <form id="chat-form" class="flex items-center gap-2">
+        <button id="btn-rec-lang" type="button" class="shrink-0 w-10 h-12 rounded-xl border border-slate-300 bg-slate-50 active:bg-slate-200 text-xs font-bold text-[#1e40af] transition" title="Chuyển ngôn ngữ Micro (EN / VI)">
+          EN
+        </button>
+
+        <input id="chat-input" type="text" autocomplete="off" placeholder="Nói hoặc gõ tiếng Anh / hỏi ngữ pháp..." class="flex-1 min-w-0 h-12 px-3.5 rounded-2xl border border-slate-300 bg-[#f4f7fb] focus:bg-white text-[15px] focus:outline-none focus:ring-2 focus:ring-[#1e40af] transition" />
+
+        <button id="btn-mic" type="button" class="shrink-0 w-12 h-12 rounded-full border-2 border-[#0f766e] bg-teal-50 text-[#0f766e] active:scale-95 flex items-center justify-center text-xl shadow-sm transition" title="Nhấn để nói bằng Micro">
+          🎤
+        </button>
+
+        <button type="submit" class="shrink-0 w-12 h-12 rounded-full bg-[#1e40af] hover:bg-blue-900 active:scale-95 text-white text-sm font-bold flex items-center justify-center shadow-sm transition" title="Gửi tin nhắn">
+          Gửi
+        </button>
+      </form>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL CÀI ĐẶT GIỌNG ĐỌC                                               -->
+  <!-- ===================================================================== -->
+  <div id="voice-modal" class="no-print fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">🎙️ Cài đặt Giọng đọc Cô Vy</h2>
+          <p class="text-[11px] text-[#0f766e]">Ưu tiên nữ miền Nam (VI) &amp; nữ US/UK (EN)</p>
+        </div>
+        <button type="button" data-close="voice-modal" class="w-9 h-9 rounded-full bg-slate-200/70 text-slate-700 font-bold">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto custom-scroll space-y-4 text-xs">
+        <!-- Tự động đọc -->
+        <div class="p-3 rounded-2xl bg-[#f4f7fb] border border-slate-200 space-y-2">
+          <div class="font-bold text-slate-800">Tự động đọc phản hồi:</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-automode="en" class="auto-mode-btn py-2.5 rounded-xl border font-bold">Chỉ EN</button>
+            <button type="button" data-automode="bilingual" class="auto-mode-btn py-2.5 rounded-xl border font-bold">EN → VI</button>
+            <button type="button" data-automode="off" class="auto-mode-btn py-2.5 rounded-xl border font-bold">Tắt</button>
+          </div>
+        </div>
+
+        <!-- Tốc độ đọc (mốc cố định theo yêu cầu) -->
+        <div class="p-3 rounded-2xl bg-[#f4f7fb] border border-slate-200 space-y-2">
+          <div class="font-bold text-slate-800">Tốc độ đọc (Speed):</div>
+          <div class="grid grid-cols-5 gap-1">
+            <button type="button" data-speed="0.75" class="speed-btn py-2 rounded-lg border font-bold">0.75x</button>
+            <button type="button" data-speed="0.9" class="speed-btn py-2 rounded-lg border font-bold">0.9x</button>
+            <button type="button" data-speed="1" class="speed-btn py-2 rounded-lg border font-bold">1.0x</button>
+            <button type="button" data-speed="1.15" class="speed-btn py-2 rounded-lg border font-bold">1.15x</button>
+            <button type="button" data-speed="1.25" class="speed-btn py-2 rounded-lg border font-bold">1.25x</button>
+          </div>
+        </div>
+
+        <!-- Giọng Việt + Pitch 0.8-1.4 -->
+        <div class="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="select-vi-voice" class="font-bold text-[#0f766e]">🇻🇳 Giọng nữ Tiếng Việt</label>
+            <button id="btn-test-vi" type="button" class="px-3 py-1.5 rounded-xl bg-[#0f766e] text-white font-bold">🔊 Nghe thử</button>
+          </div>
+          <select id="select-vi-voice" class="w-full h-10 px-2.5 rounded-xl border border-teal-300 bg-white focus:outline-none"></select>
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] font-bold text-[#0f766e]">
+              <span>Cao độ giọng Việt (Pitch mặc định 1.1)</span>
+              <span id="vi-pitch-val">1.10</span>
+            </div>
+            <input id="range-vi-pitch" type="range" min="0.80" max="1.40" step="0.05" value="1.10" class="w-full accent-[#0f766e]" />
+          </div>
+        </div>
+
+        <!-- Giọng Anh -->
+        <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="select-en-voice" class="font-bold text-[#1e40af]">🇺🇸 Giọng nữ Tiếng Anh (US/UK)</label>
+            <button id="btn-test-en" type="button" class="px-3 py-1.5 rounded-xl bg-[#1e40af] text-white font-bold">🔊 Nghe thử</button>
+          </div>
+          <select id="select-en-voice" class="w-full h-10 px-2.5 rounded-xl border border-blue-300 bg-white focus:outline-none"></select>
+        </div>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Lưu ý trên iPhone (Safari): hệ thống có thể yêu cầu chạm trực tiếp nút <strong>Nghe</strong> lần đầu để mở âm thanh.
+        </p>
+      </div>
+
+      <div class="safe-bottom px-4 pt-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+        <button id="btn-reload-voices" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700">🔄 Tải lại giọng</button>
+        <button type="button" data-close="voice-modal" class="px-5 py-2 rounded-xl bg-[#1e40af] text-white text-xs font-bold">Xong</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL CÀI ĐẶT AI (GEMINI API KEY & LÀM MỚI HỘI THOẠI)                 -->
+  <!-- ===================================================================== -->
+  <div id="ai-modal" class="no-print fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">⚙️ Cài đặt AI &amp; Hội thoại</h2>
+        <button type="button" data-close="ai-modal" class="w-9 h-9 rounded-full bg-slate-200/70 text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs text-slate-700">
+        <p class="leading-relaxed">
+          Ứng dụng chạy sẵn <strong>Bộ não AI Offline</strong> bắt lỗi phổ biến và bám sát GDPT 2018. Nhập <strong>Gemini API Key</strong> để dùng <code class="px-1 py-0.5 bg-slate-100 rounded text-[#1e40af] font-bold">gemini-2.5-flash</code> trò chuyện tự do mọi chủ đề.
+        </p>
+        <div>
+          <label for="api-key-input" class="block font-bold text-slate-800 mb-1">Gemini API Key (tùy chọn):</label>
+          <input id="api-key-input" type="password" placeholder="AIza..." class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-[#f4f7fb] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1e40af]" />
+        </div>
+        <p id="storage-info" class="text-[11px] text-slate-500"></p>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+          <button id="btn-reset-chat" type="button" class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">🔄 Cuộc trò chuyện mới</button>
+          <button id="btn-clear-api" type="button" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold">Dùng Offline</button>
+        </div>
+      </div>
+      <div class="safe-bottom px-4 pt-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button id="btn-save-api" type="button" class="w-full h-11 rounded-xl bg-[#1e40af] text-white text-xs font-bold">Lưu cài đặt AI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM SHEET SỔ TAY TỪ VỰNG & MẪU CÂU                                 -->
+  <!-- ===================================================================== -->
+  <div id="notebook-drawer" class="no-print fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50">
+    <div class="bg-white rounded-t-3xl w-full max-w-lg max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-teal-50 border-b border-teal-200 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-sm font-bold text-[#0f766e]">📓 Sổ tay từ vựng &amp; mẫu câu</h2>
+          <p class="text-[11px] text-teal-700">Lưu nhanh từ mạch trò chuyện cùng Cô Vy</p>
+        </div>
+        <button type="button" data-close="notebook-drawer" class="w-9 h-9 rounded-full bg-white text-slate-700 font-bold border border-teal-200">✕</button>
+      </div>
+
+      <!-- Form thêm thủ công -->
+      <form id="notebook-add-form" class="p-3 bg-[#f4f7fb] border-b border-slate-200 space-y-2 shrink-0">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="nb-input-en" type="text" placeholder="Từ / câu tiếng Anh (EN)" class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0f766e]" />
+          <input id="nb-input-vi" type="text" placeholder="Nghĩa tiếng Việt (VI)" class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0f766e]" />
+        </div>
+        <button type="submit" class="w-full h-9 rounded-xl bg-[#0f766e] text-white text-xs font-bold">+ Thêm vào Sổ tay</button>
+      </form>
+
+      <!-- Danh sách từ đã lưu -->
+      <div id="notebook-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2"></div>
+
+      <!-- Xuất CSV & In A4 -->
+      <div class="safe-bottom px-4 pt-3 bg-slate-50 border-t border-slate-200 grid grid-cols-2 gap-2 shrink-0">
+        <button id="btn-export-csv" type="button" class="h-11 rounded-xl bg-[#0f766e] text-white text-xs font-bold shadow-sm">
+          📥 Xuất CSV (Excel)
+        </button>
+        <button id="btn-print-a4" type="button" class="h-11 rounded-xl bg-[#1e40af] text-white text-xs font-bold shadow-sm">
+          🖨️ In phiếu A4
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VÙNG IN PHIẾU ÔN TẬP KHỔ A4 -->
+  <section id="print-sheet" class="print-only hidden bg-white text-slate-900"></section>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div id="toast-box" class="no-print fixed top-16 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-1.5 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT CHÍNH                                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      /* ----------------------------------------------------------------- */
+      /* 1. LƯU TRỮ AN TOÀN (localStorage + RAM fallback)                  */
+      /* ----------------------------------------------------------------- */
+      const memStore = {};
+      let hasStorage = true;
+      try {
+        localStorage.setItem('__als_mob__', '1');
+        localStorage.removeItem('__als_mob__');
+      } catch (e) {
+        hasStorage = false;
+      }
+
+      const storeGet = (k, fb) => {
+        if (hasStorage) {
+          try {
+            const raw = localStorage.getItem(k);
+            return raw ? JSON.parse(raw) : fb;
+          } catch (e) {
+            hasStorage = false;
+          }
+        }
+        return memStore[k] !== undefined ? memStore[k] : fb;
+      };
+
+      const storeSet = (k, v) => {
+        memStore[k] = v;
+        if (hasStorage) {
+          try {
+            localStorage.setItem(k, JSON.stringify(v));
+          } catch (e) {
+            hasStorage = false;
+          }
+        }
+      };
+
+      /* ----------------------------------------------------------------- */
+      /* 2. TRẠNG THÁI ỨNG DỤNG                                            */
+      /* ----------------------------------------------------------------- */
+      const TOPICS = ['Hằng ngày', 'Trường học', 'Ăn uống & Du lịch', 'Sở thích', 'Hướng nghiệp', 'Tự do'];
+
+      const state = {
+        level: storeGet('als_mob_level', '8'),
+        topic: storeGet('als_mob_topic', 'Hằng ngày'),
+        apiKey: storeGet('als_mob_apikey', ''),
+        recLang: 'en-US',
+        voice: storeGet('als_mob_voice', {
+          viVoiceURI: '',
+          enVoiceURI: '',
+          viPitch: 1.1,
+          speed: 1.0,
+          autoMode: 'bilingual' // 'en' | 'bilingual' | 'off'
+        }),
+        notebook: storeGet('als_mob_notebook', [
+          { id: 'nb-1', en: 'How are you doing today?', vi: 'Hôm nay bạn thế nào?', meta: 'Lớp 8 • Hằng ngày' },
+          { id: 'nb-2', en: 'What is your favorite subject?', vi: 'Môn học yêu thích của bạn là gì?', meta: 'Lớp 8 • Trường học' }
+        ]),
+        messages: []
+      };
+
+      let availableVoices = [];
+      let recognition = null;
+      let isListening = false;
+      const $ = (id) => document.getElementById(id);
+
+      const escHtml = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+
+      function toast(msg, type = 'ok') {
+        const box = $('toast-box');
+        const el = document.createElement('div');
+        el.className = `px-3.5 py-2 rounded-xl shadow-lg text-xs font-bold text-white text-center ${
+          type === 'warn' ? 'bg-amber-600' : type === 'err' ? 'bg-rose-600' : 'bg-slate-800'
+        }`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      }
+
+      /* ----------------------------------------------------------------- */
+      /* 3. HỆ THỐNG GIỌNG ĐỌC WEB SPEECH API                              */
+      /* ----------------------------------------------------------------- */
+      function scoreViVoice(v) {
+        const n = (v.name || '').toLowerCase();
+        const l = (v.lang || '').toLowerCase();
+        if (!l.includes('vi') && !n.includes('vietnam') && !n.includes('hoaimy') && !n.includes('tiếng việt')) return -1;
+        let s = 10;
+        if (l === 'vi-vn') s += 15;
+        [['hoaimy', 60], ['hoài my', 60], ['southern', 50], ['miền nam', 50], ['linh', 45], ['mai', 35], ['chi', 30], ['google tiếng việt', 30], ['female', 25], ['nữ', 25]].forEach(([k, p]) => {
+          if (n.includes(k)) s += p;
+        });
+        if (n.includes('male') || n.includes('namminh') || n.includes('nam minh')) s -= 60;
+        return s;
+      }
+
+      function scoreEnVoice(v) {
+        const n = (v.name || '').toLowerCase();
+        const l = (v.lang || '').toLowerCase();
+        if (!l.startsWith('en')) return -1;
+        let s = 10;
+        if (l === 'en-us') s += 15;
+        else if (l === 'en-gb') s += 12;
+        ['samantha', 'zira', 'jenny', 'aria', 'victoria', 'libby', 'sonia', 'karen', 'google us english', 'google uk english female', 'female'].forEach((k) => {
+          if (n.includes(k)) s += 25;
+        });
+        if (n.includes('male') || n.includes('david') || n.includes('mark') || n.includes('guy')) s -= 40;
+        return s;
+      }
+
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        availableVoices = window.speechSynthesis.getVoices() || [];
+
+        const viList = availableVoices.map((v) => ({ v, s: scoreViVoice(v) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).map((x) => x.v);
+        const enList = availableVoices.map((v) => ({ v, s: scoreEnVoice(v) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).map((x) => x.v);
+
+        const viSel = $('select-vi-voice');
+        if (viList.length) {
+          if (!state.voice.viVoiceURI || !viList.some((v) => v.voiceURI === state.voice.viVoiceURI)) {
+            state.voice.viVoiceURI = viList[0].voiceURI;
+            storeSet('als_mob_voice', state.voice);
+          }
+          viSel.innerHTML = viList.map((v) => `<option value="${escHtml(v.voiceURI)}" ${v.voiceURI === state.voice.viVoiceURI ? 'selected' : ''}>${escHtml(v.name)} (${escHtml(v.lang)})</option>`).join('');
+        } else {
+          viSel.innerHTML = '<option value="">(Mặc định trình duyệt vi-VN)</option>';
+        }
+
+        const enSel = $('select-en-voice');
+        if (enList.length) {
+          if (!state.voice.enVoiceURI || !enList.some((v) => v.voiceURI === state.voice.enVoiceURI)) {
+            state.voice.enVoiceURI = enList[0].voiceURI;
+            storeSet('als_mob_voice', state.voice);
+          }
+          enSel.innerHTML = enList.map((v) => `<option value="${escHtml(v.voiceURI)}" ${v.voiceURI === state.voice.enVoiceURI ? 'selected' : ''}>${escHtml(v.name)} (${escHtml(v.lang)})</option>`).join('');
+        } else {
+          enSel.innerHTML = '<option value="">(Mặc định trình duyệt en-US)</option>';
+        }
+        syncVoiceUI();
+      }
+
+      function syncVoiceUI() {
+        $('range-vi-pitch').value = state.voice.viPitch;
+        $('vi-pitch-val').textContent = Number(state.voice.viPitch).toFixed(2);
+        $('storage-info').textContent = hasStorage ? '💾 Đã bật lưu trữ localStorage' : '⚡ Chế độ RAM tạm (bên trong iframe)';
+
+        document.querySelectorAll('.auto-mode-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-automode') === state.voice.autoMode;
+          btn.className = `auto-mode-btn py-2.5 rounded-xl border font-bold ${active ? 'bg-[#1e40af] text-white border-[#1e40af]' : 'bg-white text-slate-700 border-slate-300'}`;
+        });
+        document.querySelectorAll('.speed-btn').forEach((btn) => {
+          const active = Number(btn.getAttribute('data-speed')) === Number(state.voice.speed);
+          btn.className = `speed-btn py-2 rounded-lg border font-bold ${active ? 'bg-[#0f766e] text-white border-[#0f766e]' : 'bg-white text-slate-700 border-slate-300'}`;
+        });
+      }
+
+      function stopSpeech() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        $('btn-stop-tts').classList.add('hidden');
+        $('btn-stop-tts').classList.remove('inline-flex');
+      }
+
+      function showStopBtn() {
+        $('btn-stop-tts').classList.remove('hidden');
+        $('btn-stop-tts').classList.add('inline-flex');
+      }
+
+      function buildUtterance(text, lang, customRate) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        const isVi = lang.startsWith('vi');
+        u.rate = customRate !== null && customRate !== undefined ? customRate : Number(state.voice.speed || 1.0);
+        u.pitch = isVi ? Number(state.voice.viPitch || 1.1) : 1.05;
+        const targetURI = isVi ? state.voice.viVoiceURI : state.voice.enVoiceURI;
+        const match = availableVoices.find((v) => v.voiceURI === targetURI);
+        if (match) u.voice = match;
+        return u;
+      }
+
+      function speakSingle(text, lang = 'en-US', customRate = null) {
+        if (!('speechSynthesis' in window) || !text) {
+          toast('Thiết bị chưa hỗ trợ phát giọng nói.', 'warn');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const u = buildUtterance(text, lang, customRate);
+          u.onstart = showStopBtn;
+          u.onend = stopSpeech;
+          u.onerror = stopSpeech;
+          window.speechSynthesis.speak(u);
+        } catch (e) {
+          stopSpeech();
+        }
+      }
+
+      function speakBilingual(enText, viText) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const uEn = buildUtterance(enText, 'en-US', null);
+          const uVi = buildUtterance(viText, 'vi-VN', null);
+          uEn.onstart = showStopBtn;
+          uEn.onend = () => {
+            if (viText) window.speechSynthesis.speak(uVi);
+            else stopSpeech();
+          };
+          uVi.onend = stopSpeech;
+          uEn.onerror = stopSpeech;
+          uVi.onerror = stopSpeech;
+          window.speechSynthesis.speak(uEn);
+        } catch (e) {
+          stopSpeech();
+        }
+      }
+
+      function autoSpeak(reply) {
+        if (state.voice.autoMode === 'off') return;
+        if (state.voice.autoMode === 'en') {
+          speakSingle(reply.en, 'en-US', null);
+        } else {
+          speakBilingual(reply.en, reply.correction ? `${reply.correction} ${reply.vi}` : reply.vi);
+        }
+      }
+
+      /* ----------------------------------------------------------------- */
+      /* 4. MICRO (iOS SAFARI / CHROME / IFRAME AN TOÀN)                   */
+      /* ----------------------------------------------------------------- */
+      function toggleRecLang() {
+        state.recLang = state.recLang === 'en-US' ? 'vi-VN' : 'en-US';
+        $('btn-rec-lang').textContent = state.recLang === 'en-US' ? 'EN' : 'VI';
+        toast(`Micro đang nghe: ${state.recLang === 'en-US' ? 'Tiếng Anh (EN)' : 'Tiếng Việt (VI)'}`);
+      }
+
+      function toggleMic() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          toast('Trình duyệt này hạn chế Micro. Trên iPhone hãy dùng Safari/Chrome bản mới hoặc gõ chữ nhé!', 'warn');
+          return;
+        }
+        if (isListening && recognition) {
+          recognition.stop();
+          return;
+        }
+        try {
+          recognition = new SpeechRec();
+          recognition.lang = state.recLang;
+          recognition.interimResults = false;
+          recognition.maxAlternatives = 1;
+          isListening = true;
+          $('btn-mic').classList.add('mic-listening');
+          $('mic-status').classList.remove('hidden');
+
+          recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            if (transcript && transcript.trim()) sendMessage(transcript.trim());
+          };
+          recognition.onerror = (ev) => {
+            if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+              toast('Quyền Micro bị chặn (có thể do trình duyệt hoặc iframe). Em gõ phím vẫn học tốt nghen!', 'warn');
+            } else {
+              toast('Cô chưa nghe rõ, em bấm Micro nói lại gần hơn chút nha!', 'warn');
+            }
+          };
+          recognition.onend = () => {
+            isListening = false;
+            $('btn-mic').classList.remove('mic-listening');
+            $('mic-status').classList.add('hidden');
+          };
+          recognition.start();
+        } catch (e) {
+          isListening = false;
+          $('btn-mic').classList.remove('mic-listening');
+          $('mic-status').classList.add('hidden');
+          toast('Không mở được Micro trên thiết bị này. Em gõ trực tiếp vào ô chat nhé!', 'warn');
+        }
+      }
+
+      /* ----------------------------------------------------------------- */
+      /* 5. BỘ NÃO AI OFFLINE (BẮT LỖI PHỔ BIẾN HỌC SINH VIỆT NAM)         */
+      /* ----------------------------------------------------------------- */
+      function detectCommonMistake(text) {
+        const l = text.toLowerCase();
+        if (/\bi\s+am\s+go\b/.test(l)) {
+          return 'Cô thấy chỗ này nè: không dùng "I am go". Mình sửa nhẹ thành "I go" (thói quen) hoặc "I am going" (đang đi) nha!';
+        }
+        if (/\bi\s+very\s+like\b/.test(l)) {
+          return 'Cô thấy chỗ này hơi bị dịch từ tiếng Việt nè: đừng nói "I very like". Mình sửa nhẹ thành "I really like..." hoặc "I like ... very much" nghen!';
+        }
+        if (/\b(he|she|it)\s+don'?t\b/.test(l)) {
+          return 'Cô thấy chỗ này nè: chủ ngữ He / She / It đi với "doesn\'t" chứ không dùng "don\'t" nha. Mình sửa nhẹ thành "He/She doesn\'t" nghen!';
+        }
+        if (/\bin\s+yesterday\b|\bon\s+yesterday\b/.test(l)) {
+          return 'Cô thấy dư giới từ rồi nè: trước "yesterday" không dùng "in/on". Mình sửa nhẹ thành "yesterday" thôi nha!';
+        }
+        if (/\bhave\s+many\b/.test(l)) {
+          return 'Cô thấy chỗ này nè: khi diễn tả "có nhiều..." ở đâu đó, mình sửa nhẹ thành "There are many..." sẽ tự nhiên hơn nhiều nghen!';
+        }
+        if (/\bbecause\b.*\bso\b/.test(l)) {
+          return 'Cô thấy lỗi cặp từ tiếng Việt quen thuộc nè: trong tiếng Anh đã có "because" thì không dùng "so" nữa nha!';
+        }
+        if (/\balthough\b.*\bbut\b|\bthough\b.*\bbut\b/.test(l)) {
+          return 'Cô thấy lỗi cặp từ quen thuộc nè: đã có "although/though" thì bỏ chữ "but" đi nha em!';
+        }
+        if (/\b(he|she)\s+go\b/.test(l)) {
+          return 'Cô thấy thiếu "es" nè: chủ ngữ He/She thì mình sửa nhẹ thành "He goes / She goes" nha!';
+        }
+        return '';
+      }
+
+      function offlineReply(userText) {
+        const l = userText.toLowerCase();
+        const correction = detectCommonMistake(userText);
+
+        if (l.includes('hiện tại đơn') || l.includes('present simple')) {
+          return {
+            en: 'We use Present Simple for daily habits: "I go to school at 7 AM every day."',
+            vi: 'Thì Hiện tại đơn dễ nhớ lắm nè: S + V(s/es) dùng cho thói quen hằng ngày. He/She/It nhớ thêm s/es nha!',
+            correction,
+            vocab: 'daily habits — thói quen hằng ngày',
+            suggestions: ['I wake up at 6 AM.', 'She plays badminton every day.', 'Quá khứ đơn dùng sao cô?']
+          };
+        }
+        if (l.includes('quá khứ đơn') || l.includes('past simple')) {
+          return {
+            en: 'Past Simple describes finished actions: "Yesterday, I played football with my friends."',
+            vi: 'Thì Quá khứ đơn dùng cho việc đã xảy ra và kết thúc rồi (yesterday, last week...). Em thử kể hôm qua em làm gì nè!',
+            correction,
+            vocab: 'finished actions — việc đã kết thúc',
+            suggestions: ['Yesterday, I stayed at home.', 'Last weekend, I visited my grandma.', 'Let us talk about hobbies!']
+          };
+        }
+        if (/\b(hi|hello|hey|good morning)\b/.test(l) || l.includes('chào')) {
+          return {
+            en: "Hi there! Nice to talk with you today. How is your day going?",
+            vi: 'Chào em nha! Rất vui được nói chuyện cùng em. Hôm nay đi học hay ở nhà có gì vui kể cô nghe nè?',
+            correction,
+            vocab: 'How is your day going? — Hôm nay của bạn thế nào?',
+            suggestions: ["I'm great, thank you!", 'A little tired today.', "Let's talk about my school."]
+          };
+        }
+        if (state.topic === 'Trường học' || /\b(school|class|subject|teacher|exam)\b/.test(l)) {
+          return {
+            en: 'School life is fun! What is your favorite subject at school?',
+            vi: 'Đi học vui lắm nè! Ở trường em thích học môn nào nhất vậy?',
+            correction,
+            vocab: 'favorite subject — môn học yêu thích',
+            suggestions: ['I really like English.', 'Math is my favorite subject.', 'My classmates are friendly.']
+          };
+        }
+        if (state.topic === 'Ăn uống & Du lịch' || /\b(food|eat|pho|banh mi|travel|trip|da lat)\b/.test(l)) {
+          return {
+            en: 'Yummy! What Vietnamese dish would you recommend to a foreign friend?',
+            vi: 'Nghe thèm quá nè! Nếu có bạn nước ngoài ghé Việt Nam, em sẽ giới thiệu món ăn nào?',
+            correction,
+            vocab: 'recommend a dish — giới thiệu món ăn',
+            suggestions: ['I would recommend pho!', 'Banh mi is delicious.', 'I want to visit Da Lat.']
+          };
+        }
+        if (state.topic === 'Sở thích' || /\b(hobby|music|sport|game|book|movie)\b/.test(l)) {
+          return {
+            en: 'That sounds cool! How often do you do your hobby each week?',
+            vi: 'Thú vị quá chừng luôn! Mỗi tuần em dành thời gian cho sở thích đó bao lâu vậy?',
+            correction,
+            vocab: 'How often...? — Bao lâu một lần...?',
+            suggestions: ['Three times a week.', 'Every evening after dinner.', 'I love listening to music.']
+          };
+        }
+        if (state.topic === 'Hướng nghiệp' || /\b(job|career|dream|future|doctor|engineer)\b/.test(l)) {
+          return {
+            en: 'Great goal! What dream job would you like to do in the future?',
+            vi: 'Mục tiêu hay lắm nè! Lớn lên em ước mơ làm nghề gì vậy?',
+            correction,
+            vocab: 'dream job — công việc mơ ước',
+            suggestions: ['I want to be an engineer.', 'I dream of being a teacher.', 'How to improve English?']
+          };
+        }
+        return {
+          en: `Good effort! I heard: "${userText}". Can you share one more sentence about it?`,
+          vi: 'Em phản xạ tiếng Anh tốt lắm nè! Mình nói thêm một câu nữa cho tự tin nghen.',
+          correction,
+          vocab: 'Good effort! — Cố gắng tốt lắm!',
+          suggestions: ['I really like studying English.', 'Can you give me a grammar tip?', 'Ask me another question!']
+        };
+      }
+
+      /* ----------------------------------------------------------------- */
+      /* 6. GEMINI API (gemini-2.5-flash)                                  */
+      /* ----------------------------------------------------------------- */
+      async function callGeminiAPI(userText) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+        const sys = `Bạn là Cô Vy — gia sư nữ tiếng Anh giọng miền Nam ấm áp ("chào em", "dễ lắm nè", "nha", "nghen", "Cô thấy chỗ này...") cho học sinh Lớp ${state.level} (GDPT 2018). Chủ đề: ${state.topic}.
+Trả về DUY NHẤT JSON hợp lệ gồm đúng 5 trường:
+{
+  "en": "1-2 câu tiếng Anh tự nhiên phù hợp trình độ Lớp ${state.level}",
+  "vi": "Dịch nghĩa hoặc giải thích ngắn giọng miền Nam",
+  "correction": "Sửa lỗi ngữ pháp nhẹ nhàng nếu sai, để chuỗi rỗng nếu đúng",
+  "vocab": "1 từ/cụm hay — nghĩa tiếng Việt",
+  "suggestions": ["Câu gợi ý EN 1", "Câu gợi ý EN 2", "Câu gợi ý EN 3"]
+}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sys }] },
+            contents: [{ role: 'user', parts: [{ text: userText }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.7 }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+      }
+
+      /* ----------------------------------------------------------------- */
+      /* 7. RENDER GIAO DIỆN CHAT                                          */
+      /* ----------------------------------------------------------------- */
+      function createWelcomeMsg() {
+        return {
+          role: 'ai',
+          en: `Hi there! I'm Ms. Vy. Welcome to Grade ${state.level} English practice! How are you today?`,
+          vi: `Chào em nha! Cô là Vy — gia sư tiếng Anh giọng miền Nam đồng hành cùng em lớp ${state.level}. Bấm nút Micro tròn bên dưới để nói hoặc gõ câu hỏi thoải mái nghen!`,
+          correction: '',
+          vocab: 'How are you today? — Hôm nay bạn thế nào?',
+          suggestions: ["I'm great, thank you!", "Let's talk about school.", 'Hiện tại đơn dùng sao cô?'],
+          showVi: true
+        };
+      }
+
+      function renderTopics() {
+        $('topic-chips').innerHTML = TOPICS.map((t) => (
+          `<button type="button" data-topic="${escHtml(t)}" class="whitespace-nowrap px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+            state.topic === t
+              ? 'bg-[#1e40af] text-white border-[#1e40af]'
+              : 'bg-[#f4f7fb] text-slate-600 border-slate-200'
+          }">${escHtml(t)}</button>`
+        )).join('');
+      }
+
+      function renderChat() {
+        $('chat-messages').innerHTML = state.messages.map((m, idx) => {
+          if (m.role === 'user') {
+            return `
+              <div class="flex justify-end">
+                <div class="max-w-[85%] bg-[#1e40af] text-white px-4 py-2.5 rounded-2xl rounded-tr-sm shadow-sm text-[15px] leading-relaxed">
+                  ${escHtml(m.text)}
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex items-start gap-2">
+              <div class="w-8 h-8 rounded-full bg-[#0f766e] text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                CV
+              </div>
+              <div class="flex-1 max-w-[90%] bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 shadow-sm space-y-2">
+                <p class="text-[15px] font-bold text-slate-900 leading-relaxed">${escHtml(m.en)}</p>
+
+                <!-- Dãy nút nhỏ gọn tối ưu chạm -->
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-act="play-en" data-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#1e40af] border border-blue-200 text-[11px] font-bold active:scale-95">🔊 Nghe</button>
+                  <button type="button" data-act="play-slow" data-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold active:scale-95">🐢 0.75x</button>
+                  <button type="button" data-act="play-bi" data-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-teal-50 text-[#0f766e] border border-teal-200 text-[11px] font-bold active:scale-95">🇻🇳 Song ngữ</button>
+                  <button type="button" data-act="toggle-vi" data-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold active:scale-95">${m.showVi ? 'Ẩn dịch' : 'Dịch nghĩa'}</button>
+                  ${m.vocab ? `<button type="button" data-act="save-vocab" data-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold active:scale-95">+ Lưu Sổ tay</button>` : ''}
+                </div>
+
+                ${m.correction ? `
+                  <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 leading-relaxed">
+                    <strong>💡 Sửa lỗi nhẹ nhàng:</strong> ${escHtml(m.correction)}
+                  </div>
+                ` : ''}
+
+                ${m.showVi ? `<p class="text-[13px] text-slate-700 pt-1.5 border-t border-slate-100 leading-relaxed">${escHtml(m.vi)}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const lastAi = [...state.messages].reverse().find((m) => m.role === 'ai');
+        $('suggestion-chips').innerHTML = (lastAi && Array.isArray(lastAi.suggestions))
+          ? lastAi.suggestions.map((s) => (
+              `<button type="button" data-suggest="${escHtml(s)}" class="px-3 py-1.5 rounded-full bg-teal-50 active:bg-teal-100 border border-teal-200 text-[#0f766e] text-xs font-bold">${escHtml(s)}</button>`
+            )).join('')
+          : '';
+
+        $('notebook-badge').textContent = state.notebook.length;
+      }
+
+      function scrollToBottom() {
+        const area = $('chat-scroll-area');
+        area.scrollTop = area.scrollHeight;
+      }
+
+      async function sendMessage(text) {
+        const clean = text.trim();
+        if (!clean) return;
+        state.messages.push({ role: 'user', text: clean });
+        renderChat();
+        scrollToBottom();
+
+        const lid = `load-${Date.now()}`;
+        $('chat-messages').insertAdjacentHTML('beforeend', `<div id="${lid}" class="text-xs text-slate-400 italic px-2">Cô Vy đang trả lời em nha...</div>`);
+        scrollToBottom();
+
+        let reply;
+        if (state.apiKey) {
+          try {
+            reply = await callGeminiAPI(clean);
+          } catch (e) {
+            toast('Lỗi kết nối API, chuyển sang Offline nha!', 'warn');
+            reply = offlineReply(clean);
+          }
+        } else {
+          await new Promise((r) => setTimeout(r, 200));
+          reply = offlineReply(clean);
+        }
+
+        const el = $(lid);
+        if (el) el.remove();
+
+        const aiMsg = {
+          role: 'ai',
+          en: reply.en || 'Great job!',
+          vi: reply.vi || '',
+          correction: reply.correction || '',
+          vocab: reply.vocab || '',
+          suggestions: Array.isArray(reply.suggestions) ? reply.suggestions.slice(0, 3) : [],
+          showVi: true
+        };
+        state.messages.push(aiMsg);
+        renderChat();
+        scrollToBottom();
+        autoSpeak(aiMsg);
+      }
+
+      /* ----------------------------------------------------------------- */
+      /* 8. SỔ TAY CÁ NHÂN, XUẤT CSV (UTF-8 BOM) & IN A4                   */
+      /* ----------------------------------------------------------------- */
+      function saveToNotebook(en, vi) {
+        const cleanEn = String(en || '').trim();
+        const cleanVi = String(vi || '').trim();
+        if (!cleanEn) return;
+        if (state.notebook.some((i) => i.en.toLowerCase() === cleanEn.toLowerCase())) {
+          toast('Mục này đã có trong Sổ tay rồi nha!', 'warn');
+          return;
+        }
+        state.notebook.unshift({
+          id: `nb-${Date.now()}`,
+          en: cleanEn,
+          vi: cleanVi || '(Chưa ghi nghĩa)',
+          meta: `Lớp ${state.level} • ${state.topic}`
+        });
+        storeSet('als_mob_notebook', state.notebook);
+        $('notebook-badge').textContent = state.notebook.length;
+        renderNotebookList();
+        toast(`Đã lưu "${cleanEn}"!`);
+      }
+
+      function renderNotebookList() {
+        const box = $('notebook-list');
+        if (!state.notebook.length) {
+          box.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">Sổ tay trống. Bấm "+ Lưu Sổ tay" ngay trong khung chat nha!</div>';
+          return;
+        }
+        box.innerHTML = state.notebook.map((i) => (
+          `<div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold text-slate-900">${escHtml(i.en)}</div>
+                <div class="text-xs text-slate-700">${escHtml(i.vi)}</div>
+              </div>
+              <button type="button" data-nb-del="${escHtml(i.id)}" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold shrink-0">✕</button>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+              <span class="text-[10px] text-slate-500">${escHtml(i.meta || '')}</span>
+              <div class="flex gap-1.5">
+                <button type="button" data-nb-en="${escHtml(i.en)}" class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#1e40af] text-[10px] font-bold">🔊 EN</button>
+                <button type="button" data-nb-vi="${escHtml(i.vi)}" class="px-2.5 py-1 rounded-lg bg-teal-50 text-[#0f766e] text-[10px] font-bold">🇻🇳 VI</button>
+              </div>
+            </div>
+          </div>`
+        )).join('');
+      }
+
+      function exportCSV() {
+        if (!state.notebook.length) {
+          toast('Sổ tay đang trống!', 'warn');
+          return;
+        }
+        const cell = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+        const rows = [
+          ['Tiếng Anh (EN)', 'Nghĩa tiếng Việt (VI)', 'Lớp & Chủ đề'].map(cell).join(','),
+          ...state.notebook.map((i) => [i.en, i.vi, i.meta].map(cell).join(','))
+        ];
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'arc-le-sy-so-tay-mobile.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast('Đã xuất CSV chuẩn Excel tiếng Việt!');
+      }
+
+      function printA4() {
+        $('print-sheet').innerHTML = `
+          <div style="font-family: Arial, Helvetica, sans-serif; color:#0f172a;">
+            <div style="border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:14px;">
+              <h1 style="font-size:18px; font-weight:bold; margin:0;">ARC LE-SY — PHIẾU ÔN TẬP TỪ VỰNG &amp; MẪU CÂU</h1>
+              <p style="font-size:12px; color:#475569; margin:4px 0 0;">Gia Sư AI Giao Tiếp Phổ Thông • Lớp ${escHtml(state.level)} • Tổng số mục: ${state.notebook.length}</p>
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="border:1px solid #cbd5e1; padding:7px; width:40px;">STT</th>
+                  <th style="border:1px solid #cbd5e1; padding:7px; text-align:left;">Tiếng Anh (EN)</th>
+                  <th style="border:1px solid #cbd5e1; padding:7px; text-align:left;">Nghĩa tiếng Việt (VI)</th>
+                  <th style="border:1px solid #cbd5e1; padding:7px; text-align:left;">Lớp &amp; Chủ đề</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${state.notebook.map((i, idx) => `
+                  <tr>
+                    <td style="border:1px solid #cbd5e1; padding:7px; text-align:center;">${idx + 1}</td>
+                    <td style="border:1px solid #cbd5e1; padding:7px; font-weight:bold;">${escHtml(i.en)}</td>
+                    <td style="border:1px solid #cbd5e1; padding:7px;">${escHtml(i.vi)}</td>
+                    <td style="border:1px solid #cbd5e1; padding:7px;">${escHtml(i.meta || '')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        window.print();
+      }
+
+      /* ----------------------------------------------------------------- */
+      /* 9. GẮN SỰ KIỆN & KHỞI CHẠY                                        */
+      /* ----------------------------------------------------------------- */
+      const openOverlay = (id) => { $(id).classList.remove('hidden'); $(id).classList.add('flex'); };
+      const closeOverlay = (id) => { $(id).classList.add('hidden'); $(id).classList.remove('flex'); };
+      const updateModeUI = () => {
+        $('mode-indicator').textContent = state.apiKey ? 'Gemini AI' : 'Offline AI';
+        $('mode-indicator').className = `text-[10px] font-bold ${state.apiKey ? 'text-[#1e40af]' : 'text-[#0f766e]'}`;
+      };
+
+      $('level-select').value = state.level;
+      $('level-select').addEventListener('change', (e) => {
+        state.level = e.target.value;
+        storeSet('als_mob_level', state.level);
+        toast(`Đã chuyển sang Lớp ${state.level}.`);
+      });
+
+      $('btn-stop-tts').addEventListener('click', stopSpeech);
+      $('btn-open-voice').addEventListener('click', () => { loadVoices(); openOverlay('voice-modal'); });
+      $('btn-open-notebook').addEventListener('click', () => { renderNotebookList(); openOverlay('notebook-drawer'); });
+      $('btn-open-ai').addEventListener('click', () => { $('api-key-input').value = state.apiKey || ''; syncVoiceUI(); openOverlay('ai-modal'); });
+
+      document.querySelectorAll('[data-close]').forEach((b) => {
+        b.addEventListener('click', () => closeOverlay(b.getAttribute('data-close')));
+      });
+
+      $('topic-chips').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-topic]');
+        if (!b) return;
+        state.topic = b.getAttribute('data-topic');
+        storeSet('als_mob_topic', state.topic);
+        renderTopics();
+      });
+
+      $('suggestion-chips').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-suggest]');
+        if (!b) return;
+        sendMessage(b.getAttribute('data-suggest'));
+      });
+
+      $('chat-messages').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-act]');
+        if (!b) return;
+        const msg = state.messages[parseInt(b.getAttribute('data-idx'), 10)];
+        if (!msg || msg.role !== 'ai') return;
+        const act = b.getAttribute('data-act');
+        if (act === 'play-en') speakSingle(msg.en, 'en-US', null);
+        else if (act === 'play-slow') speakSingle(msg.en, 'en-US', 0.75);
+        else if (act === 'play-bi') speakBilingual(msg.en, msg.correction ? `${msg.correction} ${msg.vi}` : msg.vi);
+        else if (act === 'toggle-vi') { msg.showVi = !msg.showVi; renderChat(); }
+        else if (act === 'save-vocab') {
+          const p = String(msg.vocab || '').split('—');
+          saveToNotebook(p[0], p[1] || '');
+        }
+      });
+
+      $('chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = $('chat-input');
+        if (!inp.value.trim()) return;
+        const t = inp.value.trim();
+        inp.value = '';
+        sendMessage(t);
+      });
+
+      // Cuộn nhẹ khi mở bàn phím ảo trên điện thoại
+      $('chat-input').addEventListener('focus', () => setTimeout(scrollToBottom, 280));
+      $('btn-rec-lang').addEventListener('click', toggleRecLang);
+      $('btn-mic').addEventListener('click', toggleMic);
+
+      // Voice settings
+      $('select-vi-voice').addEventListener('change', (e) => { state.voice.viVoiceURI = e.target.value; storeSet('als_mob_voice', state.voice); });
+      $('select-en-voice').addEventListener('change', (e) => { state.voice.enVoiceURI = e.target.value; storeSet('als_mob_voice', state.voice); });
+      $('range-vi-pitch').addEventListener('input', (e) => { state.voice.viPitch = parseFloat(e.target.value); storeSet('als_mob_voice', state.voice); syncVoiceUI(); });
+      document.querySelectorAll('.auto-mode-btn').forEach((b) => {
+        b.addEventListener('click', () => { state.voice.autoMode = b.getAttribute('data-automode'); storeSet('als_mob_voice', state.voice); syncVoiceUI(); });
+      });
+      document.querySelectorAll('.speed-btn').forEach((b) => {
+        b.addEventListener('click', () => { state.voice.speed = parseFloat(b.getAttribute('data-speed')); storeSet('als_mob_voice', state.voice); syncVoiceUI(); });
+      });
+      $('btn-test-vi').addEventListener('click', () => speakSingle('Chào em nha, cô là Vy nè. Mình cùng luyện nói tiếng Anh thật vui nghen!', 'vi-VN', null));
+      $('btn-test-en').addEventListener('click', () => speakSingle("Hi! I'm Ms. Vy. Let's practice English together!", 'en-US', null));
+      $('btn-reload-voices').addEventListener('click', () => { loadVoices(); toast('Đã tải lại danh sách giọng đọc!'); });
+
+      // AI Modal
+      $('btn-save-api').addEventListener('click', () => {
+        state.apiKey = $('api-key-input').value.trim();
+        storeSet('als_mob_apikey', state.apiKey);
+        updateModeUI();
+        closeOverlay('ai-modal');
+        toast(state.apiKey ? 'Đã kết nối Gemini AI!' : 'Đang dùng chế độ Offline AI.');
+      });
+      $('btn-clear-api').addEventListener('click', () => {
+        state.apiKey = '';
+        storeSet('als_mob_apikey', '');
+        $('api-key-input').value = '';
+        updateModeUI();
+        closeOverlay('ai-modal');
+        toast('Đã chuyển về Offline AI.');
+      });
+      $('btn-reset-chat').addEventListener('click', () => {
+        stopSpeech();
+        state.messages = [createWelcomeMsg()];
+        renderChat();
+        closeOverlay('ai-modal');
+        toast('Đã bắt đầu cuộc trò chuyện mới!');
+      });
+
+      // Notebook Bottom Sheet
+      $('notebook-add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const en = $('nb-input-en').value.trim();
+        const vi = $('nb-input-vi').value.trim();
+        if (!en) return toast('Nhập từ / câu tiếng Anh trước nha!', 'warn');
+        saveToNotebook(en, vi);
+        $('nb-input-en').value = '';
+        $('nb-input-vi').value = '';
+      });
+      $('notebook-list').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-nb-del]');
+        if (del) {
+          state.notebook = state.notebook.filter((i) => i.id !== del.getAttribute('data-nb-del'));
+          storeSet('als_mob_notebook', state.notebook);
+          $('notebook-badge').textContent = state.notebook.length;
+          renderNotebookList();
+          return;
+        }
+        const en = e.target.closest('[data-nb-en]');
+        if (en) return speakSingle(en.getAttribute('data-nb-en'), 'en-US', null);
+        const vi = e.target.closest('[data-nb-vi]');
+        if (vi) speakSingle(vi.getAttribute('data-nb-vi'), 'vi-VN', null);
+      });
+      $('btn-export-csv').addEventListener('click', exportCSV);
+      $('btn-print-a4').addEventListener('click', printA4);
+
+      /* Khởi chạy */
+      updateModeUI();
+      renderTopics();
+      state.messages = [createWelcomeMsg()];
+      renderChat();
+      syncVoiceUI();
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+    });
+  </script>
+</body>
+</html>
